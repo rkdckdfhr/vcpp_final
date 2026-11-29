@@ -7,7 +7,7 @@
 #define MAX_LOADSTRING 100
 
 #include "Function.h"
-//#include "MoveThread.h"
+#include "MoveThread.h"
 #include <time.h>
 #include <stdlib.h>
 
@@ -137,22 +137,38 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 /// 움직이거나 이벤트가 발생하는 객체들 생성 ex ) 캐릭터, 풀숲 등
 
 RECT player;            /// 게임을 플레이하는 자신 객체
+int playerLife = 3;     /// 목숨 3개로 시작
 
-RECT enemy;             /// 게임에 나오는 상대에 대한 객체
+RECT keys[KEY_COUNT];               /// 열쇠 3개
+bool keyCollected[KEY_COUNT] = { false, };
+int collectedCount = 0;
+
+
+RECT enemy;                 /// 게임에 나오는 상대에 대한 객체
 RECT enemy2;
 
-RECT hitArea;           /// 상대의 시야 범위 ( 마주치면 배틀 )에 대한 객체
+RECT hitArea;               /// 상대의 시야 범위 ( 마주치면 배틀 )에 대한 객체
 RECT hitArea2;         
 
-RECT gameScreen;        /// 실제 게임이 이루어지는 화면
-RECT statUi;            /// 캐릭터 정보가 나올 UI 화면
+RECT gameScreen;            /// 실제 게임이 이루어지는 화면
 
-int randNum = 0;        /// 0: 상, 1: 우, 2: 하, 3: 좌
+RECT hideSpots[HIDE_COUNT]; /// 은신처 3개
+RECT goal;                  /// 탈출구
+RECT statUi;                /// 캐릭터 정보가 나올 UI 화면
+
+bool isGameOver = false;    /// 게임오버 플래그 변수
+int randNum = 0;            /// 0: 상, 1: 우, 2: 하, 3: 좌
+
+
+TINFO tInfo;                /// 스레드에 넘길 정보 구조체s
+
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
     {
+
+        /// 1 = 적1 (왼쪽) 2 = 적2 (오른쪽) 1.2초마다 히트박스 재생성
     case WM_TIMER:
     {
         if (1 == wParam)
@@ -176,15 +192,43 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
 
             /// 히트박스 재생성
-            InvalidateRect(hWnd, NULL, TRUE);
+            InvalidateRect(hWnd, NULL, FALSE);
+        }
+
+        else if (2 == wParam)
+        {
+            randNum = rand() % 4;
+
+            switch (randNum)
+            {
+            case 0: /// 상
+                hitArea2 = { enemy2.left, enemy2.top - HIT_SIZE, enemy2.right, enemy2.top };
+                break;
+            case 1: /// 우
+                hitArea2 = { enemy2.right, enemy2.top, enemy2.right + HIT_SIZE, enemy2.bottom };
+                break;
+            case 2: /// 하
+                hitArea2 = { enemy2.left, enemy2.bottom, enemy2.right, enemy2.bottom + HIT_SIZE };
+                break;
+            case 3: /// 좌
+                hitArea2 = { enemy2.left - HIT_SIZE, enemy2.top, enemy2.left, enemy2.bottom };
+                break;
+            }
+
+            /// 히트박스 재생성
+            InvalidateRect(hWnd, NULL, FALSE);
+        }
+
+        else if (3 == wParam)
+        {
+            PlayerMove(&player);
+            CheckHitGame(hWnd, &player, &playerLife,
+                &hitArea, &hitArea2,
+                keys, keyCollected, &collectedCount,
+                hideSpots, &goal, &isGameOver);
+            InvalidateRect(hWnd, nullptr, FALSE);
         }
         
-    }
-        break;
-    case WM_KEYDOWN:
-    {
-        PlayerMove(wParam, hWnd, &player);
-        InvalidateRect(hWnd, NULL, TRUE);
     }
         break;
 
@@ -210,11 +254,34 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         enemy = CreateRect(enemy, 250, 170, 1);
         enemy2 = CreateRect(enemy2, 1020, 750, 1);
 
-        hitArea = hitArea = { enemy.left, enemy.top - HIT_SIZE, enemy.right, enemy.top };;
-        hitArea2 = CreateHit(&enemy2);
+        // 열쇠 3개 위치 배치
+        keys[0] = CreateRect(keys[0], 180, 250, 3);
+        keys[1] = CreateRect(keys[1], 780, 480, 3);
+        keys[2] = CreateRect(keys[2], 1380, 720, 3);
 
-        /// 1.5초마다 WM_TIMER 호출
-        SetTimer(hWnd, 1, 1500, NULL);
+        // 은신처 3개 위치 배치 (경비원 시야 근처에 전략적 배치)
+        hideSpots[0] = CreateRect(hideSpots[0], 345, 520, 2);
+        hideSpots[1] = CreateRect(hideSpots[1], 760, 280, 2);
+        hideSpots[2] = CreateRect(hideSpots[2], 1045, 480, 2);
+
+
+        hitArea = { enemy.left, enemy.top - HIT_SIZE, enemy.right, enemy.top };
+        hitArea2 = { enemy2.left, enemy2.top - HIT_SIZE, enemy2.right, enemy2.top };
+
+        /// 1.2초마다 WM_TIMER 호출
+        SetTimer(hWnd, 1, 1200, NULL);
+        SetTimer(hWnd, 2, 1200, NULL);
+
+        /// 0.015초마다 플레이어 객체 이동
+        SetTimer(hWnd, 3, 15, NULL);
+
+
+        tInfo.hWnd = hWnd;
+        tInfo.pEnemy = &enemy2;
+        tInfo.pHitBox = &hitArea2;
+        tInfo.pIsGameEnd = &isGameOver;
+        HANDLE hThread = CreateThread(nullptr, 0, MoveThread, (LPVOID)&tInfo, 0, nullptr);
+
         srand(time(NULL));
 
     }
@@ -238,31 +305,118 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
         }
         break;
-    case WM_PAINT:
-        {
-            PAINTSTRUCT ps;
-            HDC hdc = BeginPaint(hWnd, &ps);
-            // TODO: 여기에 그리기 코드를 추가합니다...
-            
-            /// 게임 화면 객체들
-            Rectangle(hdc, statUi.left, statUi.top, statUi.right, statUi.bottom);
-            
-            /// 내 객체
-            Ellipse(hdc, player.left, player.top, player.right, player.bottom);
-            
-            /// 상대 객체
-            Ellipse(hdc, enemy.left, enemy.top, enemy.right, enemy.bottom);
-            Ellipse(hdc, enemy2.left, enemy2.top, enemy2.right, enemy2.bottom);
-            
-            /// 히트박스 객체
-            Rectangle(hdc, hitArea.left, hitArea.top, hitArea.right, hitArea.bottom);
-            Rectangle(hdc, hitArea2.left, hitArea2.top, hitArea2.right, hitArea2.bottom);
+    //case WM_PAINT:
+    //    {
+    //        PAINTSTRUCT ps;
+    //        HDC hdc = BeginPaint(hWnd, &ps);
+    //        // TODO: 여기에 그리기 코드를 추가합니다...
+    //        
+    //        /// 게임 화면 객체들
+    //        Rectangle(hdc, statUi.left, statUi.top, statUi.right, statUi.bottom);
+    //        
+    //        /// 내 객체
+    //        Ellipse(hdc, player.left, player.top, player.right, player.bottom);
+    //        
+    //        /// 상대 객체
+    //        Ellipse(hdc, enemy.left, enemy.top, enemy.right, enemy.bottom);
+    //        Ellipse(hdc, enemy2.left, enemy2.top, enemy2.right, enemy2.bottom);
+    //        
+    //        /// 히트박스 객체
+    //        Rectangle(hdc, hitArea.left, hitArea.top, hitArea.right, hitArea.bottom);
+    //        Rectangle(hdc, hitArea2.left, hitArea2.top, hitArea2.right, hitArea2.bottom);
 
-            EndPaint(hWnd, &ps);
+    //        EndPaint(hWnd, &ps);
+    //    }
+    //    break;
+
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        HDC realHdc = BeginPaint(hWnd, &ps);
+
+        // 더블 버퍼링 준비
+        HDC hdc = CreateCompatibleDC(realHdc);
+        HBITMAP memBit = CreateCompatibleBitmap(realHdc, 1650, 920);
+        HBITMAP oldBit = (HBITMAP)SelectObject(hdc, memBit);
+        PatBlt(hdc, 0, 0, 1650, 920, WHITENESS);
+
+        // 1. 상단 상태 UI
+        Rectangle(hdc, statUi.left, statUi.top, statUi.right, statUi.bottom);
+        WCHAR uiText[128];
+        wsprintf(uiText, L"남은 목숨 : %d / 3   |   수집한 열쇠 : %d / %d   |   초록색 수풀에 숨으면 시야에 안 들킵니다!",
+            playerLife, collectedCount, KEY_COUNT);
+        TextOut(hdc, 30, 60, uiText, lstrlen(uiText));
+
+        // 2. 은신처 그리기 (초록색)
+        HBRUSH greenBrush = CreateSolidBrush(RGB(140, 230, 140));
+        HBRUSH oldBrush = (HBRUSH)SelectObject(hdc, greenBrush);
+        for (int i = 0; i < HIDE_COUNT; i++)
+        {
+            Rectangle(hdc, hideSpots[i].left, hideSpots[i].top, hideSpots[i].right, hideSpots[i].bottom);
         }
-        break;
+
+        // 3. 탈출구 그리기 (열쇠 다 모으면 파란색, 아니면 회색)
+        HBRUSH goalBrush = CreateSolidBrush(collectedCount >= KEY_COUNT ? RGB(80, 150, 255) : RGB(200, 200, 200));
+        SelectObject(hdc, goalBrush);
+        Rectangle(hdc, goal.left, goal.top, goal.right, goal.bottom);
+
+        // 4. 열쇠 그리기 (노란색, 아직 안 먹은 것만)
+        HBRUSH yellowBrush = CreateSolidBrush(RGB(255, 220, 50));
+        SelectObject(hdc, yellowBrush);
+        for (int i = 0; i < KEY_COUNT; i++)
+        {
+            if (!keyCollected[i])
+            {
+                Rectangle(hdc, keys[i].left, keys[i].top, keys[i].right, keys[i].bottom);
+            }
+        }
+
+        // 5. 경비원 손전등 시야(히트박스) 그리기 (연분홍색)
+        HBRUSH lightBrush = CreateSolidBrush(RGB(255, 210, 210));
+        SelectObject(hdc, lightBrush);
+        Rectangle(hdc, hitArea.left, hitArea.top, hitArea.right, hitArea.bottom);
+        Rectangle(hdc, hitArea2.left, hitArea2.top, hitArea2.right, hitArea2.bottom);
+
+        // 6. 플레이어(하늘색 원) & 경비원(빨간색 원) 그리기
+        HBRUSH playerBrush = CreateSolidBrush(RGB(100, 200, 255));
+        SelectObject(hdc, playerBrush);
+        Ellipse(hdc, player.left, player.top, player.right, player.bottom);
+
+        HBRUSH enemyBrush = CreateSolidBrush(RGB(230, 70, 70));
+        SelectObject(hdc, enemyBrush);
+        Ellipse(hdc, enemy.left, enemy.top, enemy.right, enemy.bottom);
+        Ellipse(hdc, enemy2.left, enemy2.top, enemy2.right, enemy2.bottom);
+
+        // 브러시 정리
+        SelectObject(hdc, oldBrush);
+        DeleteObject(greenBrush);
+        DeleteObject(goalBrush);
+        DeleteObject(yellowBrush);
+        DeleteObject(lightBrush);
+        DeleteObject(playerBrush);
+        DeleteObject(enemyBrush);
+
+        // 실제 화면으로 복사
+        BitBlt(realHdc, 0, 0, 1650, 920, hdc, 0, 0, SRCCOPY);
+        SelectObject(hdc, oldBit);
+        DeleteObject(memBit);
+        DeleteDC(hdc);
+
+        EndPaint(hWnd, &ps);
+    }
+    break;
+
+
     case WM_DESTROY:
+    {
+        isGameOver = TRUE;
+
+        KillTimer(hWnd, 1);
+        KillTimer(hWnd, 2);
+        KillTimer(hWnd, 3);
+
         PostQuitMessage(0);
+    }
         break;
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);

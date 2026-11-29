@@ -5,14 +5,12 @@
 #include <time.h>
 
 
-#define HIT_SIZE                        400             /// 상대 객체와 마주치게 하는 히트박스 사이즈
-
-
 typedef struct threadInfo
 {
-	HWND		hWnd;
-	RECT		hitBox;
-
+    HWND  hWnd;
+    RECT* pEnemy;
+    RECT* pHitBox;
+    bool* pIsGameEnd;
 
 } TINFO, * PTINFO;
 

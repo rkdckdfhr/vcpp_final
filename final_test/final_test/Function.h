@@ -3,14 +3,15 @@
 #include <Windows.h>
 
 #define OBJECT_CHAR                     80              /// 나, 적 등 캐릭터에 대한 크기값 ( 좌상단 + 80 )
-#define OBJECT_TRAP                     60              /// 잔디나 함정에 대한 크기값 ( 좌상단 + 60 )
+#define OBJECT_TRAP                     90              /// 잔디나 함정에 대한 크기값 ( 좌상단 + 60 )
 #define OBJECT_ITEM                     40              /// 아이템에 대한 크기값 ( 좌상단 + 40 )
 #define SCREEN_UI                       150             /// 캐릭터 정보창 Y 좌표
 #define SCREEN_GAME                     850             /// 게임 화면 Y 좌표
 
-#define MOVE_SPEED                      1               /// 캐릭터 이동속도 ( Sleep 함수에 사용 )
+#define KEY_COUNT                       3               /// 모아야 할 열쇠 갯수
+#define HIDE_COUNT                      3               /// 은신처의 갯수
 
-#define HIT_SIZE                        400             /// 상대 객체와 마주치게 하는 히트박스 사이즈
+#define HIT_SIZE                        350             /// 상대 객체와 마주치게 하는 히트박스 사이즈
 
 /// 객체 생성을 지원해주는 함수 \
     인수 설명 : RECT rectParam = 생성하고자 하는 객체 \
@@ -28,7 +29,10 @@ RECT CreateHit(RECT* enemy);
                      hWnd ( 화면 정보 ) \
                      player ( 현재 캐릭터의 위치 정보 )
 /// MOVE_SPEED로 이동속도 결정
-void PlayerMove(WPARAM wParam, HWND hWnd, RECT *player);
+void PlayerMove(RECT *player);
 
 
-
+void CheckHitGame(HWND hWnd, RECT* player, int* life,
+                    RECT* hitArea, RECT* hitArea2,
+                    RECT keys[], bool keyCollected[], int* collectedCount,
+                    RECT hideSpots[], RECT* goal, bool* isGameEnd);

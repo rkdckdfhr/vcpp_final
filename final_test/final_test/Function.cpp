@@ -52,56 +52,100 @@ RECT CreateHit(RECT* enemy)
     return Area;
 }
 
-void PlayerMove(WPARAM wParam, HWND hWnd, RECT *player)
+void PlayerMove(RECT *player)
 {
-    /// 캐릭터가 끊어지지 않게 이동 할 수 있게 반복문으로 이동
-    RECT startPoint = *player;            /// 이동하기 전 시작점을 담은 구조체 변수
+    /// 0.015초마다 4픽셀씩 이동 (더 빠르게 하려면 숫자를 키우세요)
+    int speed = 4; 
 
-    if (VK_UP == wParam)
+    /*
+        GetAsyncKeyState() 함수는 키가 눌린 상태에서 누르지 않으면 0x0000 이전에 눌렀다 떼면 0x0001을
+        누르는 중이면 0x8001과 0x8000을 반환하기 때문에 & 0x8000 and 연산을 사용하면 눌리고 있을 때만
+        참을 반환함
+    */
+
+    if ((GetAsyncKeyState(VK_UP) & 0x8000) && player->top > SCREEN_UI)
     {
-        for (int i = 1; i <= 15; i++)
+        player->top -= speed;
+        player->bottom -= speed;
+    }
+    if ((GetAsyncKeyState(VK_DOWN) & 0x8000) && player->bottom < SCREEN_GAME)
+    {
+        player->top += speed;
+        player->bottom += speed;
+    }
+    if ((GetAsyncKeyState(VK_LEFT) & 0x8000) && player->left > 0)
+    {
+        player->left -= speed;
+        player->right -= speed;
+    }
+    if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) && player->right < 1600)
+    {
+        player->left += speed;
+        player->right += speed;
+    }
+}
+
+
+void CheckHitGame(HWND hWnd, RECT* player, int* life,
+    RECT* hitArea, RECT* hitArea2,
+    RECT keys[], bool keyCollected[], int* collectedCount,
+    RECT hideSpots[], RECT* goal, bool* isGameEnd)
+{
+    if (*isGameEnd) return;
+
+    RECT temp;
+
+    // 1. 은신처(초록 수풀) 안에 숨어 있는지 먼저 확인
+    bool isHiding = false;
+    for (int i = 0; i < HIDE_COUNT; i++)
+    {
+        if (IntersectRect(&temp, player, &hideSpots[i]))
         {
-            player->top = startPoint.top - i;
-            player->bottom = player->top + OBJECT_CHAR;
-            InvalidateRect(hWnd, NULL, TRUE);
-            UpdateWindow(hWnd);
-            Sleep(MOVE_SPEED);
+            isHiding = true;
+            break;
         }
     }
 
-    else if (VK_DOWN == wParam)
+    // 2. 숨어 있지 않을 때만 경비원 시야(hitArea, hitArea2)에 발각됨!
+    if (!isHiding)
     {
-        for (int i = 1; i <= 15; i++)
+        if (IntersectRect(&temp, player, hitArea) || IntersectRect(&temp, player, hitArea2))
         {
-            player->top = startPoint.top + i;
-            player->bottom = player->top + OBJECT_CHAR;
-            InvalidateRect(hWnd, NULL, TRUE);
-            UpdateWindow(hWnd);
-            Sleep(MOVE_SPEED);
+            (*life)--;
+            if (*life <= 0)
+            {
+                *life = 0;
+                *isGameEnd = true;
+                MessageBox(hWnd, L"경비원에게 모두 들켰습니다! 게임 오버!", L"검거됨", MB_OK | MB_ICONERROR);
+                return;
+            }
+            else
+            {
+                MessageBox(hWnd, L"경비원의 손전등에 발각되었습니다! 시작 지점으로 돌아갑니다.", L"발각!", MB_OK | MB_ICONWARNING);
+                // 시작 위치(30, 700)로 강제 이동
+                *player = CreateRect(*player, 30, 700, 1);
+                return;
+            }
         }
     }
 
-    else if (VK_LEFT == wParam)
+    // 3. 열쇠 줍기 판정
+    for (int i = 0; i < KEY_COUNT; i++)
     {
-        for (int i = 1; i <= 15; i++)
+        if (!keyCollected[i] && IntersectRect(&temp, player, &keys[i]))
         {
-            player->left = startPoint.left - i;
-            player->right = startPoint.right - i;
-            InvalidateRect(hWnd, NULL, TRUE);
-            UpdateWindow(hWnd);
-            Sleep(MOVE_SPEED);
+            keyCollected[i] = true;
+            (*collectedCount)++;
         }
     }
 
-    else if (VK_RIGHT == wParam)
+    // 4. 탈출구 도착 판정 (열쇠 3개를 다 모았을 때만 탈출 가능)
+    if (IntersectRect(&temp, player, goal))
     {
-        for (int i = 1; i <= 15; i++)
+        if (*collectedCount >= KEY_COUNT)
         {
-            player->left = startPoint.left + i;
-            player->right = startPoint.right + i;
-            InvalidateRect(hWnd, NULL, TRUE);
-            UpdateWindow(hWnd);
-            Sleep(MOVE_SPEED);
+            *isGameEnd = true;
+            MessageBox(hWnd, L"열쇠를 모두 모아 무사히 탈출했습니다! 클리어!", L"탈출 성공", MB_OK);
         }
     }
 }

@@ -1,4 +1,5 @@
 #include "MoveThread.h"
+#include "Function.h"
 
 int randNum1 = 0;			/// 랜덤으로 숫자를 받아 숫자로 방향 결정 1 = 상 ( x, y- ) , 2 = 하 ( x, y+ ) , 3 = 좌 ( x-, y ) , 4 = 우 ( x+, y )
 
@@ -6,41 +7,37 @@ int randNum1 = 0;			/// 랜덤으로 숫자를 받아 숫자로 방향 결정 1 
 
 DWORD WINAPI MoveThread(LPVOID param)
 {
-	/// 4방향으로 회전을 하기 위해 필요한 랜덤 변수 생성
-	srand(time(NULL));
-	randNum1 = rand() % 4 + 1;
+    PTINFO info = (PTINFO)param;
 
-	/// 스레드에 필요한 매개변수 구조체로 받기
-	PTINFO ptrParam = (PTINFO)param;
+    int startX = info->pEnemy->left; // 초기 X 좌표 (1020)
+    int moveRange = 220;             // 좌우 순찰 거리
+    int dir = -1;                    // 처음엔 왼쪽으로 순찰
 
-	HDC hdc = GetDC(ptrParam->hWnd);
+    while (!(*info->pIsGameEnd))
+    {
+        // 경비원2 이동
+        info->pEnemy->left += 4 * dir;
+        info->pEnemy->right += 4 * dir;
 
-	while (true)
-	{
-		if (1 == randNum1)
-		{
-			Rectangle(hdc, ptrParam->hitBox.left, ptrParam->hitBox.top - HIT_SIZE, ptrParam->hitBox.right, ptrParam->hitBox.top);
-		}
-		else if (2 == randNum1)
-		{
-			break;
-		}
-		else if (3 == randNum1)
-		{
-			break;
-		}
-		else
-		{
-			break;
-		}
-		Sleep(1500);
-		randNum1 = rand() % 4 + 1;
+        // 범위에 닿으면 방향 전환
+        if (info->pEnemy->left <= startX - moveRange)
+        {
+            dir = 1;  // 오른쪽으로 전환
+        }
+        else if (info->pEnemy->left >= startX + moveRange)
+        {
+            dir = -1; // 왼쪽으로 전환
+        }
 
-		InvalidateRect(ptrParam->hWnd, NULL, TRUE);
-	}
+        // 이동 방향에 맞춰 손전등 시야도 앞쪽(위쪽 또는 진행 방향)으로 갱신
+        info->pHitBox->left = info->pEnemy->left;
+        info->pHitBox->right = info->pEnemy->right;
+        info->pHitBox->top = info->pEnemy->top - HIT_SIZE;
+        info->pHitBox->bottom = info->pEnemy->top;
 
-	ReleaseDC(ptrParam->hWnd, hdc);
+        InvalidateRect(info->hWnd, NULL, FALSE);
+        Sleep(25);
+    }
 
-	ExitThread(0);
-	return 0;
+    return 0;
 }
