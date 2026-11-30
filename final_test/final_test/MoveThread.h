@@ -10,10 +10,11 @@ typedef struct threadInfo
     HWND  hWnd;
     RECT* pEnemy;
     RECT* pHitBox;
+    int* pDir;
     bool* pIsGameEnd;
 
 } TINFO, * PTINFO;
 
-/// 상대 객체의 히트박스 360도 회전을 위한 함수 \
+/// 적을 이동시키는 스레드
 		
 DWORD WINAPI MoveThread(LPVOID param);

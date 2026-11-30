@@ -9,9 +9,9 @@ DWORD WINAPI MoveThread(LPVOID param)
 {
     PTINFO info = (PTINFO)param;
 
-    int startX = info->pEnemy->left; // 초기 X 좌표 (1020)
-    int moveRange = 220;             // 좌우 순찰 거리
-    int dir = -1;                    // 처음엔 왼쪽으로 순찰
+    int startX = info->pEnemy->left; /// 초기 X 좌표 (1020)
+    int moveRange = 220;             /// 좌우 순찰 거리
+    int dir = -1;                    /// 처음엔 왼쪽으로 순찰
 
     while (!(*info->pIsGameEnd))
     {
@@ -29,15 +29,32 @@ DWORD WINAPI MoveThread(LPVOID param)
             dir = -1; // 왼쪽으로 전환
         }
 
-        // 이동 방향에 맞춰 손전등 시야도 앞쪽(위쪽 또는 진행 방향)으로 갱신
-        info->pHitBox->left = info->pEnemy->left;
-        info->pHitBox->right = info->pEnemy->right;
-        info->pHitBox->top = info->pEnemy->top - HIT_SIZE;
-        info->pHitBox->bottom = info->pEnemy->top;
+        switch (*info->pDir)
+        {
+            case 0: /// 상
+                *info->pHitBox = { info->pEnemy->left, info->pEnemy->top - HIT_SIZE, info->pEnemy->right, info->pEnemy->top };
+                break;
+            case 1: /// 우
+                *info->pHitBox = { info->pEnemy->right, info->pEnemy->top, info->pEnemy->right + HIT_SIZE, info->pEnemy->bottom };
+                break;
+            case 2: /// 하
+                *info->pHitBox = { info->pEnemy->left, info->pEnemy->bottom, info->pEnemy->right, info->pEnemy->bottom + HIT_SIZE };
+                break;
+            case 3: /// 좌
+                *info->pHitBox = { info->pEnemy->left - HIT_SIZE, info->pEnemy->top, info->pEnemy->left, info->pEnemy->bottom };
+                break;
+        }
+
+        //// 이동 방향에 맞춰 손전등 시야도 앞쪽(위쪽 또는 진행 방향)으로 갱신
+        //info->pHitBox->left = info->pEnemy->left;
+        //info->pHitBox->right = info->pEnemy->right;
+        //info->pHitBox->top = info->pEnemy->top - HIT_SIZE;
+        //info->pHitBox->bottom = info->pEnemy->top;
 
         InvalidateRect(info->hWnd, NULL, FALSE);
         Sleep(25);
     }
 
+    ExitThread(0);
     return 0;
 }
