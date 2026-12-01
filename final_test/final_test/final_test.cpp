@@ -156,10 +156,11 @@ int hitDir2;
 RECT gameScreen;            /// 실제 게임이 이루어지는 화면
 
 RECT hideSpots[HIDE_COUNT]; /// 은신처 3개
+RECT walls[WALL_COUNT];     /// 벽 4개
+
 RECT goal;                  /// 탈출구
 RECT statUi;                /// 캐릭터 정보가 나올 UI 화면
 
-RECT walls[3];
 
 bool isGameOver = false;    /// 게임오버 플래그 변수
 int randNum = 0;            /// 0: 상, 1: 우, 2: 하, 3: 좌
@@ -212,7 +213,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
         else if (3 == wParam)
         {
-            PlayerMove(&player);
+            PlayerMove(&player, walls);
             if (GetActiveWindow() == hWnd)
             {
                 CheckHitGame(hWnd, &player, &playerLife,
@@ -247,9 +248,16 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         hideSpots[1] = CreateRect(hideSpots[1], 760, 280, 2);
         hideSpots[2] = CreateRect(hideSpots[2], 1045, 480, 2);
 
+
+        walls[0] = { 150, 420, 480, 460 };      /// 왼쪽 가로 벽
+        walls[1] = { 560, 150, 600, 520 };      /// 중앙 세로 벽
+        walls[2] = { 880, 380, 920, 850 };      /// 오른쪽 세로 벽
+        walls[3] = { 1150, 330, 1650, 370 };    /// 탈출구 앞 가로 벽
+
+
         // 탈출구 (오른쪽 상단)
         goal = { 1480, 180, 1580, 280 };
-
+            
         hitArea = { enemy.left, enemy.top - HIT_SIZE, enemy.right, enemy.top };
         hitArea2 = { enemy2.left, enemy2.top - HIT_SIZE, enemy2.right, enemy2.top };
 
@@ -377,6 +385,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         Ellipse(hdc, enemy.left, enemy.top, enemy.right, enemy.bottom);
         Ellipse(hdc, enemy2.left, enemy2.top, enemy2.right, enemy2.bottom);
 
+        /// 7. 벽 생성
+        HBRUSH wallBrush = CreateSolidBrush(RGB(70, 70, 80));
+        SelectObject(hdc, wallBrush);
+        for (int i = 0; i < WALL_COUNT; i++)
+        {
+            Rectangle(hdc, walls[i].left, walls[i].top, walls[i].right, walls[i].bottom);
+        }
+        DeleteObject(wallBrush); // (SelectObject(hdc, oldBrush) 복구 후 해제)
+
         Rectangle(hdc, walls[0].left, walls[0].top, walls[0].right, walls[0].bottom);
 
         /// 브러시 정리
@@ -388,7 +405,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         DeleteObject(playerBrush);
         DeleteObject(enemyBrush);
 
-        // 실제 화면으로 복사
+        /// 실제 화면으로 복사
         BitBlt(realHdc, 0, 0, 1650, 920, hdc, 0, 0, SRCCOPY);
         SelectObject(hdc, oldBit);
         DeleteObject(memBit);

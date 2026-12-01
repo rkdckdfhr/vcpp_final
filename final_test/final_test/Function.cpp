@@ -52,10 +52,14 @@ RECT CreateHit(RECT* enemy)
     return Area;
 }
 
-void PlayerMove(RECT *player)
+void PlayerMove(RECT *player, RECT walls[])
 {
     /// 0.015초마다 4픽셀씩 이동 (더 빠르게 하려면 숫자를 키우세요)
     int speed = 4; 
+
+    RECT temp;
+    /// 이동 전 좌표 저장 ( 벽에 충돌 시 뛰어넘지 않게 하기 위함 )
+    RECT prev = *player;
 
     /*
         GetAsyncKeyState() 함수는 키가 눌린 상태에서 누르지 않으면 0x0000 이전에 눌렀다 떼면 0x0001을
@@ -73,6 +77,17 @@ void PlayerMove(RECT *player)
         player->top += speed;
         player->bottom += speed;
     }
+
+    for (int i = 0; i < WALL_COUNT; i++)
+    {
+        if (IntersectRect(&temp, player, &walls[i]))
+        {
+            player->top = prev.top;
+            player->bottom = prev.bottom;
+            break;
+        }
+    }
+
     if ((GetAsyncKeyState(VK_LEFT) & 0x8000) && player->left > 0)
     {
         player->left -= speed;
@@ -83,6 +98,17 @@ void PlayerMove(RECT *player)
         player->left += speed;
         player->right += speed;
     }
+
+    for (int i = 0; i < WALL_COUNT; i++)
+    {
+        if (IntersectRect(&temp, player, &walls[i]))
+        {
+            player->left = prev.left;
+            player->right = prev.right;
+            break;
+        }
+    }
+
 }
 
 

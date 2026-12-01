@@ -10,6 +10,7 @@
 
 #define KEY_COUNT                       3               /// 모아야 할 열쇠 갯수
 #define HIDE_COUNT                      3               /// 은신처의 갯수
+#define WALL_COUNT                      4               /// 벽의 갯수
 
 #define HIT_SIZE                        350             /// 상대 객체와 마주치게 하는 히트박스 사이즈
 
@@ -29,7 +30,7 @@ RECT CreateHit(RECT* enemy);
                      hWnd ( 화면 정보 ) \
                      player ( 현재 캐릭터의 위치 정보 )
 /// MOVE_SPEED로 이동속도 결정
-void PlayerMove(RECT *player);
+void PlayerMove(RECT *player, RECT walls[]);
 
 
 void CheckHitGame(HWND hWnd, RECT* player, int* life,
