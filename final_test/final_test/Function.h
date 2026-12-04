@@ -32,7 +32,12 @@ RECT CreateHit(RECT* enemy);
 /// MOVE_SPEED로 이동속도 결정
 void PlayerMove(RECT *player, RECT walls[]);
 
+/// 적 객체가 벽을 바라볼 시 벽에 맞춰서 히트박스를 잘라주는 함수 \
+    인수: enemy = 적, hitArea = 히트박스, dir = 방향, walls = 벽 정보
+void CutHitBox(const RECT* enemy, RECT* hitArea, int dir, const RECT walls[]);
 
+/// 모든 객체 정보를 가져와 충돌, 열쇠 얻기, 탈출구 개방 등 \
+    게임의 전반적인 이벤트들을 실행하는 함수
 void CheckHitGame(HWND hWnd, RECT* player, int* life,
                     RECT* hitArea, RECT* hitArea2,
                     RECT keys[], bool keyCollected[], int* collectedCount,

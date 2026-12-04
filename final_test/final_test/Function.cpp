@@ -111,6 +111,62 @@ void PlayerMove(RECT *player, RECT walls[])
 
 }
 
+void CutHitBox(const RECT* enemy, RECT* hitArea, int dir, const RECT walls[])
+{
+    RECT temp;
+
+    switch (dir)
+    {
+    case 0: /// 상
+        *hitArea = { enemy->left, enemy->top - HIT_SIZE, enemy->right, enemy->top };
+        for (int i = 0; i < WALL_COUNT; i++)
+        {
+            if (IntersectRect(&temp, hitArea, &walls[i]))
+            {
+                /// 벽의 아랫면(walls[i].bottom)까지만 시야 허용
+                if (walls[i].bottom > hitArea->top) hitArea->top = walls[i].bottom;
+            }
+        }
+        break;
+
+    case 1: /// 우
+        *hitArea = { enemy->right, enemy->top, enemy->right + HIT_SIZE, enemy->bottom };
+        for (int i = 0; i < WALL_COUNT; i++)
+        {
+            if (IntersectRect(&temp, hitArea, &walls[i]))
+            {
+                /// 벽의 왼쪽면(walls[i].left)까지만 시야 허용
+                if (walls[i].left < hitArea->right) hitArea->right = walls[i].left;
+            }
+        }
+        break;
+
+    case 2: /// 하
+        *hitArea = { enemy->left, enemy->bottom, enemy->right, enemy->bottom + HIT_SIZE };
+        for (int i = 0; i < WALL_COUNT; i++)
+        {
+            if (IntersectRect(&temp, hitArea, &walls[i]))
+            {
+                /// 벽의 윗면(walls[i].top)까지만 시야 허용
+                if (walls[i].top < hitArea->bottom) hitArea->bottom = walls[i].top;
+            }
+        }
+        break;
+
+    case 3: /// 좌
+        *hitArea = { enemy->left - HIT_SIZE, enemy->top, enemy->left, enemy->bottom };
+        for (int i = 0; i < WALL_COUNT; i++)
+        {
+            if (IntersectRect(&temp, hitArea, &walls[i]))
+            {
+                /// 벽의 오른쪽면(walls[i].right)까지만 시야 허용
+                if (walls[i].right > hitArea->left) hitArea->left = walls[i].right;
+            }
+        }
+        break;
+    }
+}
+
 
 void CheckHitGame(HWND hWnd, RECT* player, int* life,
     RECT* hitArea, RECT* hitArea2,
@@ -147,6 +203,14 @@ void CheckHitGame(HWND hWnd, RECT* player, int* life,
             }
             else
             {
+                /// 경비원 손전등에 발각 시 현재까지 모은 열쇠 정보 ( collectedCount )를 0으로 만들고 \
+                    keyCollected[ 0 ~ 3 ]을 전부 false로 바꿔 열쇠를 재생성
+                *collectedCount = 0;
+                for (int i = 0; i < KEY_COUNT; i++)
+                {
+                    keyCollected[i] = false;
+                }
+
                 MessageBox(hWnd, L"경비원의 손전등에 발각되었습니다! 시작 지점으로 돌아갑니다.", L"발각!", MB_OK | MB_ICONWARNING);
                 // 시작 위치(30, 700)로 강제 이동
                 *player = CreateRect(*player, 30, 700, 1);

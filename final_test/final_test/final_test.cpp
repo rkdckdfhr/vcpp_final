@@ -151,7 +151,7 @@ RECT hitArea;               /// 상대의 시야 범위 ( 마주치면 배틀 )�
 RECT hitArea2;         
 
 int hitDir;                 /// 시야 방향 0 : 상, 1 : 우, 2 : 하, 3 : 좌
-int hitDir2;
+int hitDir2;                
 
 RECT gameScreen;            /// 실제 게임이 이루어지는 화면
 
@@ -177,7 +177,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         /// 1 = 적1 (왼쪽) 2 = 적2 (오른쪽) 1.2초마다 히트박스 재생성
     case WM_TIMER:
     {
-        if (1 == wParam)
+        if (1 == wParam && !isGameOver)
         {
             randNum = rand() % 4;
 
@@ -197,11 +197,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 break;
             }
 
+            CutHitBox(&enemy, &hitArea, randNum, walls);
             /// 히트박스 재생성
             InvalidateRect(hWnd, NULL, FALSE);
         }
 
-        else if (2 == wParam)
+        else if (2 == wParam && !isGameOver)
         {
             randNum = rand() % 4;
 
@@ -236,7 +237,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
         player = CreateRect(player, 30, 700, 1);
         enemy = CreateRect(enemy, 250, 170, 1);
-        enemy2 = CreateRect(enemy2, 1020, 750, 1);
+        enemy2 = CreateRect(enemy2, 1180, 680, 1);
 
         // 열쇠 3개 위치 배치
         keys[0] = CreateRect(keys[0], 180, 250, 3);
@@ -261,8 +262,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         hitArea = { enemy.left, enemy.top - HIT_SIZE, enemy.right, enemy.top };
         hitArea2 = { enemy2.left, enemy2.top - HIT_SIZE, enemy2.right, enemy2.top };
 
-        walls[0] = CreateRect(walls[0], 300, 400, 3);
-
+        
 
         /// 1.2초마다 WM_TIMER 호출
         SetTimer(hWnd, 1, 1200, NULL);
@@ -276,6 +276,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         tInfo.pEnemy = &enemy2;
         tInfo.pHitBox = &hitArea2;
         tInfo.pDir = &hitDir2;
+        tInfo.pWalls = walls;
         tInfo.pIsGameEnd = &isGameOver;
         
         HANDLE hThread = CreateThread(nullptr, 0, MoveThread, (LPVOID)&tInfo, 0, nullptr);
@@ -303,29 +304,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
         }
         break;
-    //case WM_PAINT:
-    //    {
-    //        PAINTSTRUCT ps;
-    //        HDC hdc = BeginPaint(hWnd, &ps);
-    //        // TODO: 여기에 그리기 코드를 추가합니다...
-    //        
-    //        /// 게임 화면 객체들
-    //        Rectangle(hdc, statUi.left, statUi.top, statUi.right, statUi.bottom);
-    //        
-    //        /// 내 객체
-    //        Ellipse(hdc, player.left, player.top, player.right, player.bottom);
-    //        
-    //        /// 상대 객체
-    //        Ellipse(hdc, enemy.left, enemy.top, enemy.right, enemy.bottom);
-    //        Ellipse(hdc, enemy2.left, enemy2.top, enemy2.right, enemy2.bottom);
-    //        
-    //        /// 히트박스 객체
-    //        Rectangle(hdc, hitArea.left, hitArea.top, hitArea.right, hitArea.bottom);
-    //        Rectangle(hdc, hitArea2.left, hitArea2.top, hitArea2.right, hitArea2.bottom);
-
-    //        EndPaint(hWnd, &ps);
-    //    }
-    //    break;
 
     case WM_PAINT:
     {
@@ -337,13 +315,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         HBITMAP memBit = CreateCompatibleBitmap(realHdc, 1650, 920);
         HBITMAP oldBit = (HBITMAP)SelectObject(hdc, memBit);
         PatBlt(hdc, 0, 0, 1650, 920, WHITENESS);
-
-        /// 1. 상단 상태 UI
-        Rectangle(hdc, statUi.left, statUi.top, statUi.right, statUi.bottom);
-        WCHAR uiText[128];
-        wsprintf(uiText, L"남은 목숨 : %d / 3   |   수집한 열쇠 : %d / %d   |   초록색 수풀에 숨으면 시야에 안 들킵니다!",
-            playerLife, collectedCount, KEY_COUNT);
-        TextOut(hdc, 30, 60, uiText, lstrlen(uiText));
 
         /// 2. 은신처 그리기 (초록색)
         HBRUSH greenBrush = CreateSolidBrush(RGB(140, 230, 140));
@@ -394,7 +365,15 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         }
         DeleteObject(wallBrush); // (SelectObject(hdc, oldBrush) 복구 후 해제)
 
-        Rectangle(hdc, walls[0].left, walls[0].top, walls[0].right, walls[0].bottom);
+        /// 1. 상단 상태 UI
+        HBRUSH uiBrush = CreateSolidBrush(RGB(255, 255, 255));
+        SelectObject(hdc, uiBrush);
+        Rectangle(hdc, statUi.left, statUi.top, statUi.right, statUi.bottom);
+        WCHAR uiText[128];
+        wsprintf(uiText, L"남은 목숨 : %d / 3   |   수집한 열쇠 : %d / %d   |   초록색 수풀에 숨으면 시야에 안 들킵니다!",
+            playerLife, collectedCount, KEY_COUNT);
+        TextOut(hdc, 30, 60, uiText, lstrlen(uiText));
+        DeleteObject(uiBrush);
 
         /// 브러시 정리
         SelectObject(hdc, oldBrush);
