@@ -177,7 +177,7 @@ void CheckHitGame(HWND hWnd, RECT* player, int* life,
 
     RECT temp;
 
-    // 1. 은신처(초록 수풀) 안에 숨어 있는지 먼저 확인
+    /// 1. 은신처(초록 수풀) 안에 숨어 있는지 먼저 확인
     bool isHiding = false;
     for (int i = 0; i < HIDE_COUNT; i++)
     {
@@ -188,7 +188,7 @@ void CheckHitGame(HWND hWnd, RECT* player, int* life,
         }
     }
 
-    // 2. 숨어 있지 않을 때만 경비원 시야(hitArea, hitArea2)에 발각됨!
+    /// 2. 숨어 있지 않을 때만 경비원 시야(hitArea, hitArea2)에 발각됨!
     if (!isHiding)
     {
         if (IntersectRect(&temp, player, hitArea) || IntersectRect(&temp, player, hitArea2))
@@ -219,7 +219,7 @@ void CheckHitGame(HWND hWnd, RECT* player, int* life,
         }
     }
 
-    // 3. 열쇠 줍기 판정
+    /// 3. 열쇠 줍기 판정
     for (int i = 0; i < KEY_COUNT; i++)
     {
         if (!keyCollected[i] && IntersectRect(&temp, player, &keys[i]))
@@ -229,7 +229,7 @@ void CheckHitGame(HWND hWnd, RECT* player, int* life,
         }
     }
 
-    // 4. 탈출구 도착 판정 (열쇠 3개를 다 모았을 때만 탈출 가능)
+    /// 4. 탈출구 도착 판정 (열쇠 3개를 다 모았을 때만 탈출 가능)
     if (IntersectRect(&temp, player, goal))
     {
         if (*collectedCount >= KEY_COUNT)

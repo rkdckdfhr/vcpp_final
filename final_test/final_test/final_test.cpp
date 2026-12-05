@@ -168,6 +168,7 @@ int randNum = 0;            /// 0: 상, 1: 우, 2: 하, 3: 좌
 
 TINFO tInfo;                /// 스레드에 넘길 정보 구조체s
 
+int gameTime = 40;          /// 제한시간 60초 안에 클리어
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -179,13 +180,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
         if (1 == wParam && !isGameOver)
         {
-            randNum = rand() % 4;
+            hitDir = rand() % 3 + 1;
 
-            switch (randNum)
+            switch (hitDir)
             {
-            case 0: /// 상
-                hitArea = { enemy.left, enemy.top - HIT_SIZE, enemy.right, enemy.top };
-                break;
             case 1: /// 우
                 hitArea = { enemy.right, enemy.top, enemy.right + HIT_SIZE, enemy.bottom };
                 break;
@@ -197,7 +195,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 break;
             }
 
-            CutHitBox(&enemy, &hitArea, randNum, walls);
+            CutHitBox(&enemy, &hitArea, hitDir, walls);
             /// 히트박스 재생성
             InvalidateRect(hWnd, NULL, FALSE);
         }
@@ -212,7 +210,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             InvalidateRect(hWnd, NULL, FALSE);
         }
 
-        else if (3 == wParam)
+        else if (3 == wParam && !isGameOver)
         {
             PlayerMove(&player, walls);
             if (GetActiveWindow() == hWnd)
@@ -224,7 +222,16 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
             InvalidateRect(hWnd, nullptr, FALSE);
         }
-        
+        else if (4 == wParam && !isGameOver)
+        {
+            gameTime--;
+            InvalidateRect(hWnd, nullptr, FALSE);
+            if (gameTime <= 0)
+            {
+                isGameOver = true;
+                MessageBox(hWnd, L"제한 시간이 초과 되었습니다.", L"게임 오버", MB_OK);
+            }
+        }
     }
         break;
 
@@ -240,13 +247,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         enemy2 = CreateRect(enemy2, 1180, 680, 1);
 
         // 열쇠 3개 위치 배치
-        keys[0] = CreateRect(keys[0], 180, 250, 3);
-        keys[1] = CreateRect(keys[1], 780, 480, 3);
-        keys[2] = CreateRect(keys[2], 1380, 720, 3);
+        keys[0] = CreateRect(keys[0], 430, 320, 3);
+        keys[1] = CreateRect(keys[1], 1460, 430, 3);
+        keys[2] = CreateRect(keys[2], 1280, 770, 3);
 
         // 은신처 3개 위치 배치 (경비원 시야 근처에 전략적 배치)
-        hideSpots[0] = CreateRect(hideSpots[0], 345, 520, 2);
-        hideSpots[1] = CreateRect(hideSpots[1], 760, 280, 2);
+        //hideSpots[0] = CreateRect(hideSpots[0], 345, 520, 2);
+        //hideSpots[1] = CreateRect(hideSpots[1], 760, 280, 2);
         hideSpots[2] = CreateRect(hideSpots[2], 1045, 480, 2);
 
 
@@ -259,18 +266,20 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         // 탈출구 (오른쪽 상단)
         goal = { 1480, 180, 1580, 280 };
             
-        hitArea = { enemy.left, enemy.top - HIT_SIZE, enemy.right, enemy.top };
+        hitArea = { enemy.left, enemy.bottom, enemy.right, enemy.bottom + HIT_SIZE };
         hitArea2 = { enemy2.left, enemy2.top - HIT_SIZE, enemy2.right, enemy2.top };
 
         
 
         /// 1.2초마다 WM_TIMER 호출
-        SetTimer(hWnd, 1, 1200, NULL);
-        SetTimer(hWnd, 2, 1200, NULL);
+        SetTimer(hWnd, 1, 1200, nullptr);
+        SetTimer(hWnd, 2, 1200, nullptr);
 
         /// 0.015초마다 플레이어 객체 이동
-        SetTimer(hWnd, 3, 15, NULL);
+        SetTimer(hWnd, 3, 15, nullptr);
 
+        /// 제한시간 감소
+        SetTimer(hWnd, 4, 1000, nullptr);
 
         tInfo.hWnd = hWnd;
         tInfo.pEnemy = &enemy2;
@@ -372,8 +381,26 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         WCHAR uiText[128];
         wsprintf(uiText, L"남은 목숨 : %d / 3   |   수집한 열쇠 : %d / %d   |   초록색 수풀에 숨으면 시야에 안 들킵니다!",
             playerLife, collectedCount, KEY_COUNT);
-        TextOut(hdc, 30, 60, uiText, lstrlen(uiText));
+        TextOut(hdc, 30, 40, uiText, lstrlen(uiText));
         DeleteObject(uiBrush);
+
+        WCHAR timeText[128];
+        wsprintf(timeText, L"제한 시간 : %d초 남았습니다.", gameTime);
+        TextOut(hdc, 30, 70, timeText, lstrlen(timeText));
+        
+        COLORREF barColor = RGB(45, 190, 150);
+        if (gameTime <= 20 && gameTime > 10)
+        {
+            barColor = RGB(255, 150, 40);
+        }
+        else if (gameTime <= 10)
+        {
+            barColor = RGB(230, 60, 60);
+        }
+        HBRUSH timeBar = CreateSolidBrush(barColor);
+        SelectObject(hdc, timeBar);
+        Rectangle(hdc, 30, 95, 30 + (gameTime * 10), 120);
+        DeleteObject(timeBar);
 
         /// 브러시 정리
         SelectObject(hdc, oldBrush);
@@ -402,6 +429,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         KillTimer(hWnd, 1);
         KillTimer(hWnd, 2);
         KillTimer(hWnd, 3);
+        KillTimer(hWnd, 4);
 
         PostQuitMessage(0);
     }
