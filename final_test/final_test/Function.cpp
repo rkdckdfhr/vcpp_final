@@ -26,32 +26,6 @@ RECT CreateRect(RECT rectParam, int left, int top, int objType)
     return rectParam;
 }
 
-
-RECT CreateHit(RECT* enemy)
-{
-    RECT Area;
-
-    /// 첫 생성시 적의 위치가 위면 아래를 보게 아래면 위를 보게 선언
-    /// 맵의 Y 좌표를 반으로 나눴을 때 중간 = 500
-    /// 500 보다 낮으면 객체가 위에 존재
-    if (enemy->top < 500)
-    {
-        Area.left = enemy->left;
-        Area.top = enemy->bottom;
-        Area.right = enemy->right;
-        Area.bottom = Area.top + HIT_SIZE;
-    }
-    else
-    {
-        Area.left = enemy->left;
-        Area.top = enemy->top - HIT_SIZE;
-        Area.right = enemy->right;
-        Area.bottom = enemy->top;
-    }
-
-    return Area;
-}
-
 void PlayerMove(RECT *player, RECT walls[])
 {
     /// 0.015초마다 4픽셀씩 이동 (더 빠르게 하려면 숫자를 키우세요)
@@ -212,7 +186,7 @@ void CheckHitGame(HWND hWnd, RECT* player, int* life,
                 }
 
                 MessageBox(hWnd, L"경비원의 손전등에 발각되었습니다! 시작 지점으로 돌아갑니다.", L"발각!", MB_OK | MB_ICONWARNING);
-                // 시작 위치(30, 700)로 강제 이동
+                /// 시작 위치(30, 700)로 강제 이동
                 *player = CreateRect(*player, 30, 700, 1);
                 return;
             }

@@ -1,7 +1,6 @@
 #include "MoveThread.h"
 #include "Function.h"
 
-int randNum1 = 0;			/// 랜덤으로 숫자를 받아 숫자로 방향 결정 1 = 상 ( x, y- ) , 2 = 하 ( x, y+ ) , 3 = 좌 ( x-, y ) , 4 = 우 ( x+, y )
 
 
 

@@ -170,6 +170,9 @@ TINFO tInfo;                /// 스레드에 넘길 정보 구조체s
 
 int gameTime = 40;          /// 제한시간 60초 안에 클리어
 
+
+HBRUSH goalBrush = CreateSolidBrush(RGB(200, 200, 200));    /// 기본 탈출구 : 회색, 열쇠 3개 모을 시 색을 바꿔주기 위해 전역변수로 선언
+
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
@@ -281,6 +284,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         /// 제한시간 감소
         SetTimer(hWnd, 4, 1000, nullptr);
 
+        
+        /// 스레드에서 사용할 정보들을 넘김 ( 매게변수가 하나기 때문에 구조체 선언 후 넘김 )
+
         tInfo.hWnd = hWnd;
         tInfo.pEnemy = &enemy2;
         tInfo.pHitBox = &hitArea2;
@@ -332,11 +338,26 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         {
             Rectangle(hdc, hideSpots[i].left, hideSpots[i].top, hideSpots[i].right, hideSpots[i].bottom);
         }
+        DeleteObject(greenBrush);
+
+
+        /// 기본 회색
+
 
         /// 3. 탈출구 그리기 (열쇠 다 모으면 파란색, 아니면 회색)
-        HBRUSH goalBrush = CreateSolidBrush(collectedCount >= KEY_COUNT ? RGB(80, 150, 255) : RGB(200, 200, 200));
+        if (collectedCount >= KEY_COUNT)
+        {
+            goalBrush = CreateSolidBrush(RGB(80, 150, 255));
+        }
+        else
+        {
+            goalBrush = CreateSolidBrush(RGB(200, 200, 200));
+        }
+
         SelectObject(hdc, goalBrush);
         Rectangle(hdc, goal.left, goal.top, goal.right, goal.bottom);
+        DeleteObject(goalBrush);
+
 
         /// 4. 열쇠 그리기 (노란색, 아직 안 먹은 것만)
         HBRUSH yellowBrush = CreateSolidBrush(RGB(255, 220, 50));
@@ -348,22 +369,30 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 Rectangle(hdc, keys[i].left, keys[i].top, keys[i].right, keys[i].bottom);
             }
         }
+        DeleteObject(yellowBrush);
+
 
         /// 5. 경비원 손전등 시야(히트박스) 그리기 (연분홍색)
         HBRUSH lightBrush = CreateSolidBrush(RGB(255, 210, 210));
         SelectObject(hdc, lightBrush);
         Rectangle(hdc, hitArea.left, hitArea.top, hitArea.right, hitArea.bottom);
         Rectangle(hdc, hitArea2.left, hitArea2.top, hitArea2.right, hitArea2.bottom);
+        DeleteObject(lightBrush);
+
 
         /// 6. 플레이어(하늘색 원) & 경비원(빨간색 원) 그리기
         HBRUSH playerBrush = CreateSolidBrush(RGB(100, 200, 255));
         SelectObject(hdc, playerBrush);
         Ellipse(hdc, player.left, player.top, player.right, player.bottom);
+        DeleteObject(playerBrush);
+
 
         HBRUSH enemyBrush = CreateSolidBrush(RGB(230, 70, 70));
         SelectObject(hdc, enemyBrush);
         Ellipse(hdc, enemy.left, enemy.top, enemy.right, enemy.bottom);
         Ellipse(hdc, enemy2.left, enemy2.top, enemy2.right, enemy2.bottom);
+        DeleteObject(enemyBrush);
+
 
         /// 7. 벽 생성
         HBRUSH wallBrush = CreateSolidBrush(RGB(70, 70, 80));
@@ -404,12 +433,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
         /// 브러시 정리
         SelectObject(hdc, oldBrush);
-        DeleteObject(greenBrush);
-        DeleteObject(goalBrush);
-        DeleteObject(yellowBrush);
-        DeleteObject(lightBrush);
-        DeleteObject(playerBrush);
-        DeleteObject(enemyBrush);
 
         /// 실제 화면으로 복사
         BitBlt(realHdc, 0, 0, 1650, 920, hdc, 0, 0, SRCCOPY);
