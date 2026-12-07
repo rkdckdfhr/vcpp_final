@@ -19,18 +19,18 @@ DWORD WINAPI MoveThread(LPVOID param)
         RECT prevEnemy = *info->pEnemy;         /// 이동 전 마지막 위치를 저장
 
 
-        // 경비원2 이동
+        /// 경비원2 이동
         info->pEnemy->left += 4 * dir;
         info->pEnemy->right += 4 * dir;
 
-        // 범위에 닿으면 방향 전환
+        /// 범위에 닿으면 방향 전환
         if (info->pEnemy->left <= startX - moveRange)
         {
-            dir = 1;  // 오른쪽으로 전환
+            dir = 1;  /// 오른쪽으로 전환
         }
         else if (info->pEnemy->left >= startX + moveRange)
         {
-            dir = -1; // 왼쪽으로 전환
+            dir = -1; /// 왼쪽으로 전환
         }
 
         switch (*info->pDir)
@@ -62,12 +62,7 @@ DWORD WINAPI MoveThread(LPVOID param)
             }
         }
 
-        //// 이동 방향에 맞춰 손전등 시야도 앞쪽(위쪽 또는 진행 방향)으로 갱신
-        //info->pHitBox->left = info->pEnemy->left;
-        //info->pHitBox->right = info->pEnemy->right;
-        //info->pHitBox->top = info->pEnemy->top - HIT_SIZE;
-        //info->pHitBox->bottom = info->pEnemy->top;
-
+        /// 히트박스가 벽에 닿을 시 잘라내기 위해 함수 호출
         CutHitBox(info->pEnemy, info->pHitBox, *info->pDir, info->pWalls);
 
         InvalidateRect(info->hWnd, NULL, FALSE);

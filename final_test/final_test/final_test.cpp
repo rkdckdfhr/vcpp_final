@@ -136,10 +136,10 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
 /// 움직이거나 이벤트가 발생하는 객체들 생성 ex ) 캐릭터, 풀숲 등
 
-RECT player;            /// 게임을 플레이하는 자신 객체
-int playerLife = 3;     /// 목숨 3개로 시작
+RECT player;                /// 게임을 플레이하는 자신 객체
+int playerLife = 3;         /// 목숨 3개로 시작
 
-RECT keys[KEY_COUNT];               /// 열쇠 3개
+RECT keys[KEY_COUNT];       /// 열쇠 3개
 bool keyCollected[KEY_COUNT] = { false, };
 int collectedCount = 0;
 
@@ -168,10 +168,16 @@ int randNum = 0;            /// 0: 상, 1: 우, 2: 하, 3: 좌
 
 TINFO tInfo;                /// 스레드에 넘길 정보 구조체s
 
-int gameTime = 40;          /// 제한시간 60초 안에 클리어
+int gameTime = 40;          /// 제한시간 40초 안에 클리어
 
 
 HBRUSH goalBrush = CreateSolidBrush(RGB(200, 200, 200));    /// 기본 탈출구 : 회색, 열쇠 3개 모을 시 색을 바꿔주기 위해 전역변수로 선언
+
+/// hitDir = 현재 객체가 바라보는 방향이기 때문에 이전 좌표와 비교했을때
+/// 거짓 ( 바라보는 방향이 다름 )이 나올 때까지 반복문을 작성.
+int prevHitDir;             /// 이전 방향 저장용 변수
+int prevHitDir2;
+
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -184,6 +190,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         if (1 == wParam && !isGameOver)
         {
             hitDir = rand() % 3 + 1;
+
+            while (prevHitDir == hitDir)
+            {
+                hitDir = rand() % 3 + 1;
+            }
+
+            prevHitDir = hitDir;            /// 이전 방향 저장
 
             switch (hitDir)
             {
@@ -200,17 +213,23 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
             CutHitBox(&enemy, &hitArea, hitDir, walls);
             /// 히트박스 재생성
-            InvalidateRect(hWnd, NULL, FALSE);
+            InvalidateRect(hWnd, nullptr, FALSE);
         }
 
         else if (2 == wParam && !isGameOver)
         {
-            randNum = rand() % 4;
+            hitDir2= rand() % 4;
 
-            hitDir2 = randNum;
+            while (prevHitDir2 == hitDir2)
+            {
+                hitDir2 = rand() % 4;
+            }
+
+            prevHitDir2 = hitDir2;            /// 이전 방향 저장
+
 
             /// 히트박스 재생성
-            InvalidateRect(hWnd, NULL, FALSE);
+            InvalidateRect(hWnd, nullptr, FALSE);
         }
 
         else if (3 == wParam && !isGameOver)
@@ -254,7 +273,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         keys[1] = CreateRect(keys[1], 1460, 430, 3);
         keys[2] = CreateRect(keys[2], 1280, 770, 3);
 
-        // 은신처 3개 위치 배치 (경비원 시야 근처에 전략적 배치)
+        /// 은신처 3개 위치 배치 (경비원 시야 근처에 전략적 배치)
         //hideSpots[0] = CreateRect(hideSpots[0], 345, 520, 2);
         //hideSpots[1] = CreateRect(hideSpots[1], 760, 280, 2);
         hideSpots[2] = CreateRect(hideSpots[2], 1045, 480, 2);
@@ -266,7 +285,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         walls[3] = { 1150, 330, 1650, 370 };    /// 탈출구 앞 가로 벽
 
 
-        // 탈출구 (오른쪽 상단)
+        /// 탈출구 (오른쪽 상단)
         goal = { 1480, 180, 1580, 280 };
             
         hitArea = { enemy.left, enemy.bottom, enemy.right, enemy.bottom + HIT_SIZE };
@@ -274,9 +293,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
         
 
-        /// 1.2초마다 WM_TIMER 호출
-        SetTimer(hWnd, 1, 1200, nullptr);
-        SetTimer(hWnd, 2, 1200, nullptr);
+        /// 1초마다 WM_TIMER 호출 ( 히트박스 회전 )
+        SetTimer(hWnd, 1, 1000, nullptr);
+        SetTimer(hWnd, 2, 1000, nullptr);
 
         /// 0.015초마다 플레이어 객체 이동
         SetTimer(hWnd, 3, 15, nullptr);
@@ -325,7 +344,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         PAINTSTRUCT ps;
         HDC realHdc = BeginPaint(hWnd, &ps);
 
-        /// 더블 버퍼링 준비
+        /// 더블 버퍼링 제작
+        /// 화면 깜빡거림이 심하여 사용
         HDC hdc = CreateCompatibleDC(realHdc);
         HBITMAP memBit = CreateCompatibleBitmap(realHdc, 1650, 920);
         HBITMAP oldBit = (HBITMAP)SelectObject(hdc, memBit);
@@ -417,6 +437,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         wsprintf(timeText, L"제한 시간 : %d초 남았습니다.", gameTime);
         TextOut(hdc, 30, 70, timeText, lstrlen(timeText));
         
+        /// 40초 기준으로 제작 기본 민트색
+        /// 남은 시간이 10~20초면 주황색
+        /// 1~10초면 빨간색으로 변경되게 변수 선언 후 조건문으로 색 지정 ( InvalidateRect가 매초 불리기 때문에 가능 )
         COLORREF barColor = RGB(45, 190, 150);
         if (gameTime <= 20 && gameTime > 10)
         {

@@ -14,6 +14,8 @@
 
 #define HIT_SIZE                        350             /// 상대 객체와 마주치게 하는 히트박스 사이즈
 
+
+
 /// 객체 생성을 지원해주는 함수 \
     인수 설명 : RECT rectParam = 생성하고자 하는 객체 \
                int left, top = 객체의 좌상단 값 지정 \
@@ -21,15 +23,11 @@
 RECT CreateRect(RECT rectParam, int left, int top, int objType = 3);
 
 
-/// 상대 객체를 받아와 히트스캔 생성
-RECT CreateHit(RECT* enemy);
 
 
 /// 플레이어 객체의 이동을 실행하는 함수 \
-    윈도우프로시저에서 wParam ( 키보드 정보 ) \
-                     hWnd ( 화면 정보 ) \
-                     player ( 현재 캐릭터의 위치 정보 )
-/// MOVE_SPEED로 이동속도 결정
+    윈도우프로시저 ( 메인 ) 에서 현재 내 캐릭터 정보 \
+    내가 움직일 때 충돌 판단을 위해 벽의 정보를 받아옴  
 void PlayerMove(RECT *player, RECT walls[]);
 
 /// 적 객체가 벽을 바라볼 시 벽에 맞춰서 히트박스를 잘라주는 함수 \

@@ -15,7 +15,7 @@ typedef struct threadInfo
 
     bool* pIsGameEnd;   /// 게임 진행 판별 플래그 true = 게임오버
 
-} TINFO, * PTINFO;
+} TINFO, *PTINFO;
 
 /// 적을 이동시키는 스레드
 		
